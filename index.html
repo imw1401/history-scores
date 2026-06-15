@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>역사 수행평가 성적 조회 시스템</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons (for beautiful UI icons) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Gamja+Flower&family=Gowun+Dodum&display=swap');
+        
+        /* 전체 본문에 동글동글하고 부드러운 고운돋움 폰트 적용 */
+        body {
+            font-family: 'Gowun Dodum', sans-serif;
+        }
+        
+        /* 대제목 및 강조 텍스트에 감자꽃 폰트 적용 */
+        .history-title {
+            font-family: 'Gamja Flower', cursive, sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-[#FAF7F2] text-[#4A3E3D] min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-[#E6DFD3] shadow-sm sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+            <!-- Left Symbol & Title -->
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="goHome()">
+                <div class="w-10 h-10 rounded-full bg-[#8C6239] text-[#FFF8F0] flex items-center justify-center shadow-inner">
+                    <i data-lucide="scroll" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="history-title text-2xl font-bold text-[#8C6239] tracking-wider leading-none">온고지신(溫故知新)</h1>
+                    <span class="text-xs text-[#9E8B83] font-medium tracking-tight">역사 수행평가 성적 조회</span>
+                </div>
+            </div>
+
+            <!-- Right Menu Controls -->
+            <div class="flex items-center space-x-2">
+                <button onclick="toggleTeacherModal()" class="flex items-center space-x-1 px-3 py-2 bg-[#EADCC9] text-[#5C3A21] rounded-lg hover:bg-[#DBCAB5] transition duration-200 text-sm font-medium">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <span>교사용 입력 열기</span>
+                </button>
+                <button onclick="toggleSettingsModal()" class="p-2 text-[#9E8B83] hover:text-[#5C3A21] hover:bg-[#F3EFE9] rounded-lg transition duration-200" title="교사 비밀번호 수정">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-8">
+        
+        <!-- SYSTEM NOTIFICATION POPUP (Alert alternative) -->
+        <div id="systemNotification" class="hidden fixed top-6 left-1/2 transform -translate-x-1/2 z-50 max-w-md w-full bg-white border-l-4 border-[#8C6239] shadow-xl rounded-r-lg p-4 animate-bounce">
+            <div class="flex items-start">
+                <div class="flex-shrink-0" id="notificationIcon">
+                    <i data-lucide="info" class="w-5 h-5 text-[#8C6239]"></i>
+                </div>
+                <div class="ml-3">
+                    <p class="text-sm font-medium text-gray-900" id="notificationTitle">알림</p>
+                    <p class="text-xs text-gray-500 mt-1" id="notificationMessage">메시지 내용</p>
+                </div>
+                <div class="ml-auto pl-3">
+                    <button onclick="closeNotification()" class="text-gray-400 hover:text-gray-500">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. STUDENT LOGIN SECTION -->
+        <section id="loginSection" class="max-w-md mx-auto bg-white rounded-2xl shadow-md border border-[#E6DFD3] p-8 mt-6">
+            <div class="text-center mb-8">
+                <div class="inline-block p-4 bg-[#F7F4EF] rounded-full text-[#8C6239] mb-4">
+                    <i data-lucide="key-round" class="w-10 h-10"></i>
+                </div>
+                <h2 class="text-xl font-bold text-[#4A3E3D] mb-2">수행평가 결과 조회하기</h2>
+                <p class="text-xs text-[#9E8B83] leading-relaxed">자신의 학번, 이름, 비밀번호를 입력해주세요.<br><span class="text-[#A65B5B] font-medium">* 초기 비밀번호는 0000입니다. 로그인 후 변경 가능합니다.</span></p>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-[#6E5D53] mb-1">학번 (5자리)</label>
+                    <input type="text" id="loginStudentId" placeholder="예: 20101 (2학년 1반 1번)" class="w-full px-4 py-3 border border-[#E6DFD3] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8C6239] bg-[#FAF8F5] placeholder-gray-400 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-[#6E5D53] mb-1">이름</label>
+                    <input type="text" id="loginStudentName" placeholder="예: 홍길동" class="w-full px-4 py-3 border border-[#E6DFD3] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8C6239] bg-[#FAF8F5] placeholder-gray-400 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-[#6E5D53] mb-1">비밀번호</label>
+                    <input type="password" id="loginPassword" placeholder="초기비밀번호는 0000" class="w-full px-4 py-3 border border-[#E6DFD3] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8C6239] bg-[#FAF8F5] placeholder-gray-400 text-sm">
+                </div>
+                <button onclick="handleStudentLogin()" class="w-full py-3.5 bg-[#8C6239] text-white rounded-lg hover:bg-[#734E2B] transition duration-200 font-bold shadow-md text-sm mt-2">
+                    조회하기
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. STUDENT GRADE VIEW (Hidden initially) -->
+        <section id="gradeViewSection" class="hidden space-y-6">
+            <!-- Student Header Info Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-[#E6DFD3] p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div class="flex items-center space-x-4">
+                    <div class="w-12 h-12 rounded-full bg-[#EADCC9] text-[#5C3A21] flex items-center justify-center font-bold text-lg">
+                        <span id="userGradeBadge">2</span><span>학년</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <h2 id="userNameDisplay" class="text-2xl font-bold text-[#4A3E3D]">김역사</h2>
+                            <span id="userIdDisplay" class="text-sm text-[#9E8B83] font-mono">(20101)</span>
+                        </div>
+                        <p class="text-xs text-[#9E8B83] mt-1">오늘의 한마디: 과거를 잊은 민족에게 미래는 없다.</p>
+                    </div>
+                </div>
+                
+                <!-- Action Buttons inside student view -->
+                <div class="flex items-center space-x-2 w-full md:w-auto">
+                    <button onclick="openChangePwModal()" class="flex-1 md:flex-none px-3 py-2 border border-[#E6DFD3] rounded-lg text-xs font-semibold hover:bg-[#F7F4EF] transition duration-200 text-[#6E5D53]">
+                        <i data-lucide="lock" class="w-3.5 h-3.5 inline mr-1"></i>비밀번호 변경
+                    </button>
+                    <button onclick="logoutStudent()" class="flex-1 md:flex-none px-3 py-2 bg-[#FAF3F2] text-[#A65B5B] hover:bg-[#F5E8E6] rounded-lg text-xs font-semibold transition duration-200">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5 inline mr-1"></i>로그아웃
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grade Details (Cards for the 3 Evaluations) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Evaluation 1 Card -->
+                <div class="bg-white rounded-2xl shadow-sm border border-[#E6DFD3] p-6 relative overflow-hidden flex flex-col justify-between">
+                    <div class="absolute top-0 left-0 w-full h-1.5 bg-[#8C6239]"></div>
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="text-[10px] font-bold text-[#8C6239] uppercase tracking-wider bg-[#F7F4EF] px-2 py-1 rounded-full">영역 1</span>
+                            <span class="text-xs text-gray-400 font-medium">만점: 20점</span>
+                        </div>
+                        <h3 id="evalTitle1" class="text-lg font-bold text-[#4A3E3D] mb-1">인물 탐구 보고서</h3>
+                        <p class="text-xs text-[#9E8B83] mb-6">역사 속 주요 인물을 선정하여 그의 활동과 역사적 의의를 탐색합니다.</p>
+                    </div>
+                    <div class="mt-auto">
+                        <div class="flex justify-between items-end border-t border-gray-100 pt-4">
+                            <span class="text-xs text-gray-500 font-medium">내 점수</span>
+                            <span class="text-3xl font-extrabold text-[#8C6239] font-mono"><span id="evalScore1">20</span><span class="text-sm font-normal text-gray-400"> / 20</span></span>
+                        </div>
+                        <div class="mt-3 bg-[#FAF8F5] rounded-lg p-3 border border-[#F2ECE2]">
+                            <p class="text-[10px] font-semibold text-[#8C6239] mb-1">💡 선생님 한마디</p>
+                            <p id="evalFeedback1" class="text-xs text-[#6E5D53] leading-relaxed">인물의 이면적 한계까지 조명한 점이 훌륭해요!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Evaluation 2 Card -->
+                <div class="bg-white rounded-2xl shadow-sm border border-[#E6DFD3] p-6 relative overflow-hidden flex flex-col justify-between">
+                    <div class="absolute top-0 left-0 w-full h-1.5 bg-[#B89B72]"></div>
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="text-[10px] font-bold text-[#B89B72] uppercase tracking-wider bg-[#FAF7F2] px-2 py-1 rounded-full">영역 2</span>
+                            <span class="text-xs text-gray-400 font-medium">만점: 20점</span>
+                        </div>
+                        <h3 id="evalTitle2" class="text-lg font-bold text-[#4A3E3D] mb-1">학습지 성찰</h3>
+                        <p class="text-xs text-[#9E8B83] mb-6">매 수업 후 학습지를 꼼꼼히 정리하고 자기 성찰 기록장성 상태를 평가합니다.</p>
+                    </div>
+                    <div class="mt-auto">
+                        <div class="flex justify-between items-end border-t border-gray-100 pt-4">
+                            <span class="text-xs text-gray-500 font-medium">내 점수</span>
+                            <span class="text-3xl font-extrabold text-[#B89B72] font-mono"><span id="evalScore2">18</span><span class="text-sm font-normal text-gray-400"> / 20</span></span>
+                        </div>
+                        <div class="mt-3 bg-[#FAF8F5] rounded-lg p-3 border border-[#F2ECE2]">
+                            <p class="text-[10px] font-semibold text-[#B89B72] mb-1">💡 선생님 한마디</p>
+                            <p id="evalFeedback2" class="text-xs text-[#6E5D53] leading-relaxed">매시간 빠짐없이 꼼꼼하게 정리하는 성실성이 우수합니다.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Evaluation 3 Card -->
+                <div class="bg-white rounded-2xl shadow-sm border border-[#E6DFD3] p-6 relative overflow-hidden flex flex-col justify-between">
+                    <div class="absolute top-0 left-0 w-full h-1.5 bg-[#A89F91]"></div>
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="text-[10px] font-bold text-[#A89F91] uppercase tracking-wider bg-[#F5F5F3] px-2 py-1 rounded-full">영역 3</span>
+                            <span class="text-xs text-gray-400 font-medium">만점: 20점</span>
+                        </div>
+                        <h3 id="evalTitle3" class="text-lg font-bold text-[#4A3E3D] mb-1">역사 신문</h3>
+                        <p class="text-xs text-[#9E8B83] mb-6">역사적 사건의 기자가 되어 당시의 사건 상황을 생생하게 보도하는 기사를 작성합니다.</p>
+                    </div>
+                    <div class="mt-auto">
+                        <div class="flex justify-between items-end border-t border-gray-100 pt-4">
+                            <span class="text-xs text-gray-500 font-medium">내 점수</span>
+                            <span class="text-3xl font-extrabold text-[#A89F91] font-mono"><span id="evalScore3">18</span><span class="text-sm font-normal text-gray-400"> / 20</span></span>
+                        </div>
+                        <div class="mt-3 bg-[#FAF8F5] rounded-lg p-3 border border-[#F2ECE2]">
+                            <p class="text-[10px] font-semibold text-[#A89F91] mb-1">💡 선생님 한마디</p>
+                            <p id="evalFeedback3" class="text-xs text-[#6E5D53] leading-relaxed">독창적인 삽화와 당시 가상 광고를 조화롭게 구성했네요.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics Visualization -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Score Breakdown Summary -->
+                <div class="bg-white rounded-2xl shadow-sm border border-[#E6DFD3] p-6">
+                    <h3 class="text-sm font-bold text-[#4A3E3D] mb-4 flex items-center space-x-2">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-[#8C6239]"></i>
+                        <span>내 성적 요약 정보</span>
+                    </h3>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                                <span>총점</span>
+                                <span class="font-mono" id="userTotalScoreText">56 / 60 점</span>
+                            </div>
+                            <div class="w-full bg-[#FAF7F2] rounded-full h-3">
+                                <div id="userTotalScoreBar" class="bg-[#8C6239] h-3 rounded-full" style="width: 93%"></div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 pt-2">
+                            <div class="bg-[#FAF8F5] p-3 rounded-xl border border-gray-100 text-center">
+                                <span class="text-[10px] text-[#9E8B83] block">학급 등수</span>
+                                <span class="text-base font-bold text-[#4A3E3D]" id="userClassRank">-</span>
+                            </div>
+                            <div class="bg-[#FAF8F5] p-3 rounded-xl border border-gray-100 text-center">
+                                <span class="text-[10px] text-[#9E8B83] block">학년 등수</span>
+                                <span class="text-base font-bold text-[#4A3E3D]" id="userGradeRank">-</span>
+                            </div>
+                            <div class="bg-[#FAF8F5] p-3 rounded-xl border border-gray-100 text-center">
+                                <span class="text-[10px] text-[#9E8B83] block">상위</span>
+                                <span class="text-base font-bold text-[#8C6239]" id="userTopPercent">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Average Comparison Section -->
+                <div class="bg-white rounded-2xl shadow-sm border border-[#E6DFD3] p-6">
+                    <h3 class="text-sm font-bold text-[#4A3E3D] mb-4 flex items-center space-x-2">
+                        <i data-lucide="trending-up" class="w-4 h-4 text-[#8C6239]"></i>
+                        <span>학급 및 학년 평균 비교</span>
+                    </h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-3 h-3 rounded-full bg-[#8C6239]"></div>
+                                <span class="text-xs text-[#6E5D53] font-medium">나의 총점</span>
+                            </div>
+                            <span class="text-sm font-bold text-[#4A3E3D] font-mono" id="myTotalCompare">56.0점</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-3 h-3 rounded-full bg-[#B89B72]"></div>
+                                <span class="text-xs text-[#6E5D53] font-medium">학급(반) 평균</span>
+                            </div>
+                            <span class="text-sm font-bold text-gray-600 font-mono" id="classAvgCompare">39.2점</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-3 h-3 rounded-full bg-[#A89F91]"></div>
+                                <span class="text-xs text-[#6E5D53] font-medium">동학년 전체 평균</span>
+                            </div>
+                            <span class="text-sm font-bold text-gray-600 font-mono" id="gradeAvgCompare">38.5점</span>
+                        </div>
+                        <div id="compareGuideText" class="text-[11px] bg-[#FAF8F5] p-2.5 rounded-lg text-center text-[#8C6239] font-medium mt-2">
+                            🎉 학급 및 학년 평균보다 우수한 성과를 거두었습니다!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-[#E6DFD3] py-6 mt-12 text-center text-xs text-[#9E8B83]">
+        <div class="max-w-6xl mx-auto px-4">
+            <p class="history-title text-base font-bold text-[#8C6239] mb-1">온고지신 수행평가 관리 플랫폼</p>
+            <p>© 2026 역사교육실실. 모든 데이터는 안전하게 브라우저 로컬 데이터베이스에 저장됩니다.</p>
+        </div>
+    </footer>
+
+    <!-- ================== MODALS & OVERLAYS ================== -->
+
+    <!-- A. TEACHER LOGIN MODAL -->
+    <div id="teacherLoginModal" class="hidden fixed inset-0 bg-[#4A3E3D]/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full border border-[#E6DFD3] overflow-hidden">
+            <div class="bg-[#8C6239] p-5 text-center text-white relative">
+                <button onclick="toggleTeacherModal()" class="absolute right-4 top-4 hover:opacity-80">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+                <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-2">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <h3 class="font-bold text-lg">교사용 모드 진입</h3>
+                <p class="text-xs text-[#EADCC9] mt-1">학생 성적 및 비밀번호 관리를 위한 비밀번호를 입력해주세요.</p>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">교사용 비밀번호</label>
+                    <input type="password" id="teacherPasswordInput" placeholder="기본 비밀번호: 1234" class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8C6239] bg-[#FAF8F5] text-sm">
+                </div>
+                <button onclick="verifyTeacherPassword()" class="w-full py-3 bg-[#8C6239] text-white rounded-lg hover:bg-[#734E2B] transition duration-200 font-bold text-sm shadow">
+                    확인 및 진입
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- B. TEACHER CONTROL PANEL (FullScreen Modal/View once unlocked) -->
+    <div id="teacherPanelModal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-50 overflow-y-auto p-4 md:p-6 flex justify-center items-start">
+        <div class="bg-[#FAF7F2] w-full max-w-5xl rounded-2xl shadow-2xl border border-[#E6DFD3] overflow-hidden my-4">
+            
+            <!-- Panel Header -->
+            <div class="bg-[#8C6239] p-5 md:px-8 text-white flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <div class="p-2 bg-white/10 rounded-lg">
+                        <i data-lucide="pencil-line" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg md:text-xl font-bold">역사 교사용 성적/관리 컨트롤 타워</h2>
+                        <p class="text-xs text-[#FAF7F2]/80">학생 비밀번호 초기화 및 수행평가 성적 데이터를 쉽게 관리하세요.</p>
+                    </div>
+                </div>
+                <button onclick="closeTeacherPanel()" class="bg-white/10 hover:bg-white/20 text-white rounded-full p-2 transition duration-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-4 md:p-8 space-y-6">
+                <!-- 1열: 비밀번호 초기화 섹션 -->
+                <div class="bg-white p-6 rounded-xl border border-[#E6DFD3] shadow-sm">
+                    <h3 class="text-sm font-bold text-[#8C6239] flex items-center gap-1.5 mb-3">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>학생 비밀번호 초기화 (0000)</span>
+                    </h3>
+                    <p class="text-xs text-gray-400 mb-4">로그인 오류가 생기거나 비밀번호를 잊어버린 학생의 정보를 입력해 0000으로 초기화하세요.</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <input type="text" id="resetStudentId" placeholder="학번 (예: 20101)" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:ring-2 focus:ring-[#8C6239]">
+                        </div>
+                        <div>
+                            <input type="text" id="resetStudentName" placeholder="이름" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:ring-2 focus:ring-[#8C6239]">
+                        </div>
+                        <button onclick="resetStudentPassword()" class="bg-[#A65B5B] hover:bg-[#8F4848] text-white py-2 px-4 rounded-lg text-xs font-bold transition duration-200 flex items-center justify-center gap-1">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            <span>비밀번호 '0000'으로 초기화</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabs for Score Input Options -->
+                <div class="border-b border-gray-200">
+                    <nav class="flex space-x-4" aria-label="Tabs">
+                        <button onclick="switchInputTab('single')" id="tabBtn-single" class="border-b-2 border-[#8C6239] text-[#8C6239] py-3 px-1 text-sm font-bold flex items-center gap-1.5">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            개별 입력/수정
+                        </button>
+                        <button onclick="switchInputTab('excel')" id="tabBtn-excel" class="border-[#FAF7F2] text-gray-500 hover:text-[#8C6239] hover:border-gray-300 py-3 px-1 text-sm font-semibold flex items-center gap-1.5">
+                            <i data-lucide="sheet" class="w-4 h-4"></i>
+                            엑셀 일괄 업로드 (복사 붙여넣기)
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- A. Tab Content - 개별 입력 -->
+                <div id="tabContent-single" class="space-y-4">
+                    <div class="bg-white p-5 rounded-xl border border-[#E6DFD3] shadow-sm">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-500 mb-1">학번 <span class="text-xs text-gray-400 font-normal">(2 또는 3으로 시작하는 5자리)</span></label>
+                                <input type="text" id="inputStudentId" oninput="autoDetectGrade()" placeholder="예: 20101" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-500 mb-1">이름</label>
+                                <input type="text" id="inputStudentName" placeholder="예: 홍길동" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-500 mb-1">식별 학년</label>
+                                <div id="detectedGradeBadge" class="w-full px-3 py-2 bg-gray-100 rounded-lg text-sm font-bold text-gray-600 border border-gray-200 flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>
+                                    학번을 입력하면 자동 분류됩니다.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3 Evaluation Inputs -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-gray-100 pt-4">
+                            <!-- Eval 1 -->
+                            <div class="p-4 bg-[#FAF8F5] rounded-lg border border-[#E6DFD3]/60">
+                                <h4 id="labelEval1" class="text-xs font-bold text-[#8C6239] mb-2">인물 탐구 보고서 (만점 20점)</h4>
+                                <div class="space-y-2">
+                                    <input type="number" id="inputScore1" placeholder="점수 입력" class="w-full px-3 py-1.5 border border-gray-200 rounded text-xs">
+                                    <textarea id="inputFeedback1" placeholder="교사 피드백 입력" class="w-full px-3 py-1.5 border border-gray-200 rounded text-xs h-16 resize-none"></textarea>
+                                </div>
+                            </div>
+                            <!-- Eval 2 -->
+                            <div class="p-4 bg-[#FAF8F5] rounded-lg border border-[#E6DFD3]/60">
+                                <h4 id="labelEval2" class="text-xs font-bold text-[#8C6239] mb-2">학습지 성찰 (만점 20점)</h4>
+                                <div class="space-y-2">
+                                    <input type="number" id="inputScore2" placeholder="점수 입력" class="w-full px-3 py-1.5 border border-gray-200 rounded text-xs">
+                                    <textarea id="inputFeedback2" placeholder="교사 피드백 입력" class="w-full px-3 py-1.5 border border-gray-200 rounded text-xs h-16 resize-none"></textarea>
+                                </div>
+                            </div>
+                            <!-- Eval 3 -->
+                            <div class="p-4 bg-[#FAF8F5] rounded-lg border border-[#E6DFD3]/60">
+                                <h4 id="labelEval3" class="text-xs font-bold text-[#8C6239] mb-2">역사 신문 (만점 20점)</h4>
+                                <div class="space-y-2">
+                                    <input type="number" id="inputScore3" placeholder="점수 입력" class="w-full px-3 py-1.5 border border-gray-200 rounded text-xs">
+                                    <textarea id="inputFeedback3" placeholder="교사 피드백 입력" class="w-full px-3 py-1.5 border border-gray-200 rounded text-xs h-16 resize-none"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end gap-2 mt-4 pt-4 border-t border-gray-100">
+                            <button onclick="clearSingleInputForm()" class="px-4 py-2 text-xs font-semibold text-gray-500 bg-gray-100 hover:bg-gray-200 rounded-lg transition duration-200">입력창 비우기</button>
+                            <button onclick="saveStudentSingle()" class="px-5 py-2 text-xs font-bold text-white bg-[#8C6239] hover:bg-[#734E2B] rounded-lg transition duration-200 flex items-center gap-1">
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                학생 정보 등록/수정
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- B. Tab Content - 엑셀 일괄 업로드 -->
+                <div id="tabContent-excel" class="hidden space-y-4">
+                    <div class="bg-white p-5 rounded-xl border border-[#E6DFD3] shadow-sm">
+                        <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
+                            <h4 class="text-xs font-bold text-amber-800 flex items-center gap-1">
+                                <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                                엑셀 일괄 입력 형식 안내 (스프레드시트 모드)
+                            </h4>
+                            <p class="text-xs text-amber-700 leading-relaxed mt-1">
+                                엑셀에서 <strong>[학번, 이름, 점수1, 점수2, 점수3, 피드백]</strong> 6열 영역을 복사하여 아래 표에 붙여넣기 하거나, 직접 타이핑한 후 각 줄 우측의 <strong>[입력]</strong> 버튼(또는 키보드 Enter)을 눌러 개별 저장하세요.<br>
+                                <span class="text-[10px] text-amber-600 font-mono font-bold">* 입력하신 1개의 종합 피드백은 학생의 모든 수행평가 3개 영역에 공통 선생님 한마디로 자동 적용됩니다.</span>
+                            </p>
+                        </div>
+
+                        <!-- Grade Mode Switcher & Live Counter -->
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-2 gap-2 border-b border-gray-200 pb-2">
+                            <div class="flex gap-1 mt-1">
+                                <button onclick="setGridGrade('2')" id="btnGridGrade2" class="px-4 py-2 rounded-t-lg bg-[#8C6239] text-white text-xs font-bold transition border border-b-0 border-[#8C6239]">2학년 입력 모드</button>
+                                <button onclick="setGridGrade('3')" id="btnGridGrade3" class="px-4 py-2 rounded-t-lg bg-gray-100 text-gray-500 hover:text-gray-700 text-xs font-bold transition border border-b-0 border-gray-200 cursor-pointer">3학년 입력 모드</button>
+                            </div>
+                            <div class="text-xs font-semibold text-gray-600 bg-[#FAF8F5] px-3 py-1.5 rounded-lg border border-[#E6DFD3] flex items-center gap-1.5 shadow-sm">
+                                <div class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+                                현재 저장된 총 학생 수: <span id="liveSaveCount" class="text-[#8C6239] text-sm font-bold">0</span>명
+                            </div>
+                        </div>
+
+                        <!-- 30 Rows Grid Form -->
+                        <div class="overflow-x-auto max-h-80 border border-gray-300 rounded-b-lg rounded-tr-lg relative mb-4 shadow-inner">
+                            <table class="w-full text-xs text-center border-collapse whitespace-nowrap" id="excelInputTable">
+                                <thead class="bg-gray-100 text-gray-600 sticky top-0 z-10 shadow-sm font-semibold">
+                                    <tr>
+                                        <th class="border border-gray-200 px-2 py-2 w-20 bg-gray-50">학번</th>
+                                        <th class="border border-gray-200 px-2 py-2 w-20 bg-gray-50">이름</th>
+                                        <th class="border border-gray-200 px-2 py-2 w-24 bg-[#F7F4EF] text-[#8C6239]" id="gridThS1">인물 탐구 보고서</th>
+                                        <th class="border border-gray-200 px-2 py-2 w-24 bg-[#F7F4EF] text-[#8C6239]" id="gridThS2">학습지 성찰</th>
+                                        <th class="border border-gray-200 px-2 py-2 w-24 bg-[#F7F4EF] text-[#8C6239]" id="gridThS3">역사 신문</th>
+                                        <th class="border border-gray-200 px-2 py-2 bg-gray-50">종합 피드백</th>
+                                        <th class="border border-gray-200 px-2 py-2 w-16 bg-gray-50">동작</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="excelInputBody">
+                                    <!-- JS에서 30줄 자동 생성 -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="flex justify-between items-center mt-3">
+                            <button onclick="clearExcelGrid()" class="px-3 py-2 text-xs font-semibold text-gray-500 bg-gray-100 hover:bg-gray-200 rounded-lg transition duration-200 flex items-center gap-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i>표 비우기</button>
+                            <button onclick="saveAllGridData()" class="px-6 py-2.5 text-sm font-bold text-white bg-[#8C6239] hover:bg-[#734E2B] rounded-lg transition duration-200 shadow-md flex items-center gap-2">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                현재 표 전체 한 번에 저장하기
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. CURRENT STUDENT LIST (DB VIEW) -->
+                <div class="bg-white p-6 rounded-xl border border-[#E6DFD3] shadow-sm">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 pb-4 border-b border-gray-100">
+                        <div>
+                            <h3 class="text-sm font-bold text-gray-700 flex items-center gap-1.5">
+                                <i data-lucide="users" class="w-4 h-4"></i>
+                                <span>등록된 역사 수강 학생 목록 (<span id="totalStudentsCount">0</span>명)</span>
+                            </h3>
+                            <p class="text-[11px] text-gray-400">성적 데이터를 수정하거나 삭제, 또는 개별 점수를 즉석에서 확인하세요.</p>
+                        </div>
+                        <!-- Filters -->
+                        <div class="flex items-center space-x-2">
+                            <select id="filterGrade" onchange="renderStudentTable()" class="px-2 py-1.5 border border-gray-200 text-xs rounded bg-white">
+                                <option value="all">학년 전체</option>
+                                <option value="2">2학년만</option>
+                                <option value="3">3학년만</option>
+                            </select>
+                            <input type="text" id="searchStudentKeyword" oninput="renderStudentTable()" placeholder="학번/이름 검색" class="px-2 py-1.5 border border-gray-200 text-xs rounded">
+                            <button onclick="clearAllDataPrompt()" class="px-2 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded text-xs font-semibold">전체 삭제</button>
+                        </div>
+                    </div>
+
+                    <!-- Table container -->
+                    <div class="overflow-x-auto rounded-lg border border-gray-200">
+                        <table class="w-full text-xs text-left">
+                            <thead class="bg-gray-50 text-gray-600 font-medium">
+                                <tr>
+                                    <th class="px-4 py-3">학번</th>
+                                    <th class="px-4 py-3">이름</th>
+                                    <th class="px-4 py-3">학년</th>
+                                    <th class="px-4 py-3">비밀번호</th>
+                                    <th class="px-4 py-3">총점 / 평균</th>
+                                    <th class="px-4 py-3 text-center">동작</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentTableBody" class="divide-y divide-gray-100">
+                                <!-- Student Row Elements Generated Dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- C. TEACHER PASSWORD CHANGE SETTINGS MODAL -->
+    <div id="settingsModal" class="hidden fixed inset-0 bg-[#4A3E3D]/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full border border-[#E6DFD3] overflow-hidden">
+            <div class="bg-[#8C6239] p-5 text-center text-white relative">
+                <button onclick="toggleSettingsModal()" class="absolute right-4 top-4 hover:opacity-80">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+                <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-2">
+                    <i data-lucide="key" class="w-6 h-6"></i>
+                </div>
+                <h3 class="font-bold text-lg">교사용 관리 비밀번호 변경</h3>
+                <p class="text-xs text-[#EADCC9] mt-1">시스템 관리를 위한 비밀번호를 변경합니다.</p>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">현재 교사 비밀번호</label>
+                    <input type="password" id="currentTeacherPw" placeholder="현재 비밀번호" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8C6239] text-sm bg-gray-50">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">새 교사 비밀번호</label>
+                    <input type="password" id="newTeacherPw" placeholder="새로운 비밀번호" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8C6239] text-sm">
+                </div>
+                <button onclick="changeTeacherPassword()" class="w-full py-3 bg-[#8C6239] text-white rounded-lg hover:bg-[#734E2B] transition duration-200 font-bold text-sm shadow">
+                    비밀번호 변경 완료
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- D. STUDENT PASSWORD CHANGE MODAL -->
+    <div id="studentChangePwModal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full border border-gray-200 overflow-hidden">
+            <div class="p-6 space-y-4">
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-[#FAF7F2] text-[#8C6239] rounded-full flex items-center justify-center mx-auto mb-2">
+                        <i data-lucide="lock" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-gray-800">조회 비밀번호 변경</h3>
+                    <p class="text-xs text-gray-400 mt-1">로그인하여 성적을 확인할 때 사용할 새 비밀번호를 설정하세요.</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">새로운 비밀번호</label>
+                    <input type="password" id="newStudentPw" placeholder="변경할 비밀번호 입력" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#8C6239]">
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="closeChangePwModal()" class="flex-1 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg text-xs font-semibold transition duration-200">취소</button>
+                    <button onclick="changeStudentPassword()" class="flex-1 py-2 bg-[#8C6239] hover:bg-[#734E2B] text-white rounded-lg text-xs font-bold transition duration-200">변경 저장</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ================== SYSTEM DATABASE & LOGIC SCRIPTS ================== -->
+    <script>
+        // System Config & Mock Database (Will fallback to localStorage for state persistence)
+        let studentsDB = [];
+        let config = {
+            teacherPw: "1234"
+        };
+        
+        let loggedInStudent = null; // 현재 로그인된 학생 정보
+        let currentTab = "single"; // 교사용 관리화면 탭 선택
+
+        // Evaluation Subjects mapping for Middle 2 & 3
+        const subjectMapping = {
+            "2": {
+                name: "중학교 2학년 역사",
+                evals: [
+                    { title: "인물 탐구 보고서", max: 20 },
+                    { title: "학습지 성찰", max: 20 },
+                    { title: "역사 신문", max: 20 }
+                ]
+            },
+            "3": {
+                name: "중학교 3학년 역사",
+                evals: [
+                    { title: "문화유산 홍보", max: 20 },
+                    { title: "드라마 시나리오", max: 20 },
+                    { title: "풍자화 그리기", max: 20 }
+                ]
+            }
+        };
+
+        // 기본 데모 학생 성적 데이터셋 (비어있을 시 자동 주입)
+        const demoData = [
+            // 2학년
+            { id: "20101", name: "김태조", pw: "0000", s1: 18, f1: "인물 분석이 세밀하고 뛰어납니다.", s2: 18, f2: "매 수업 학습 성찰 기록이 우수합니다.", s3: 17, f3: "구성이 짜임새 있고, 기사 형식이 독창적입니다." },
+            { id: "20102", name: "이방원", pw: "0000", s1: 15, f1: "적합한 역사적 의의를 도출해 냈습니다.", s2: 16, f2: "차분하고 꼼꼼한 기록이 양호합니다.", s3: 16, f3: "사건 전달력이 돋보이는 기사를 썼네요." },
+            { id: "20103", name: "박소헌", pw: "0000", s1: 20, f1: "완벽하게 분석된 명작 보고서입니다.", s2: 20, f2: "매 시 성찰력이 매우 깊습니다.", s3: 20, f3: "기사의 객관성과 서술형식이 교과서 수준입니다." },
+            // 3학년
+            { id: "30101", name: "정훈민", pw: "0000", s1: 19, f1: "문화유산의 보존가치를 훌륭하게 역설했습니다.", s2: 18, f2: "학습 성찰 수준이 매우 뛰어납니다.", s3: 18, f3: "비유법과 풍자의 묘사가 완벽합니다." },
+            { id: "30102", name: "신윤복", pw: "0000", s1: 14, f1: "핵심 문화재 위주의 설명이 괜찮습니다.", s2: 14, f2: "평이하게 과제 수행 완료했습니다.", s3: 20, f3: "미술적 재능과 역사적 시각이 최상급으로 조화롭습니다." },
+            { id: "30103", name: "허난설", pw: "0000", s1: 20, f1: "홍보 소책자의 구성력이 전문 디자인 수준입니다.", s2: 18, f2: "학습 정리에 우수한 적극성이 보입니다.", s3: 19, f3: "그림의 은유적 의미에 대해 탁월하게 기술했습니다." }
+        ];
+
+        // 윈도우 로드 시 실행되는 이니셜라이저
+        window.onload = function() {
+            // 아이콘 리프레시
+            lucide.createIcons();
+            
+            // 엑셀 그리드 초기화 (30줄)
+            initExcelGrid();
+            
+            // 초기 학년 모드(2학년) 표 헤더 설정
+            setGridGrade('2');
+
+            // 로컬스토리지에서 기존 데이터 로드
+            loadDatabase();
+
+            // 만약 디비가 비어 있다면 초기 모의 데이터 로드
+            if (studentsDB.length === 0) {
+                studentsDB = [...demoData];
+                saveDatabase();
+            }
+
+            // 개별 입력의 라벨값 초기 업데이트 (기본값인 2학년 기준으로 설정)
+            updateSingleInputLabels("2");
+
+            // 엔터키 입력 지원 설정
+            setupEnterKeyListeners();
+
+            // 새로고침/창 크기 조절 시에도 이전 로그인 상태 유지 (세션 복구)
+            restoreSession();
+        };
+
+        // --- 세션 및 이벤트 리스너 설정 함수 ---
+        function setupEnterKeyListeners() {
+            // 학생 로그인 엔터키 지원
+            const loginInputs = ["loginStudentId", "loginStudentName", "loginPassword"];
+            loginInputs.forEach(id => {
+                document.getElementById(id).addEventListener("keypress", function(event) {
+                    if (event.key === "Enter") handleStudentLogin();
+                });
+            });
+
+            // 교사용 로그인 엔터키 지원
+            document.getElementById("teacherPasswordInput").addEventListener("keypress", function(event) {
+                if (event.key === "Enter") verifyTeacherPassword();
+            });
+        }
+
+        function restoreSession() {
+            const savedStudentId = sessionStorage.getItem("history_logged_in_student");
+            if (savedStudentId) {
+                const student = studentsDB.find(s => s.id === savedStudentId);
+                if (student) {
+                    loggedInStudent = student;
+                    loadStudentDashboard(student); // 화면 복구
+                } else {
+                    sessionStorage.removeItem("history_logged_in_student");
+                }
+            }
+        }
+
+        // DB 저장 및 불러오기 유틸리티
+        function loadDatabase() {
+            const storedDB = localStorage.getItem("history_students_db");
+            const storedConfig = localStorage.getItem("history_config");
+            
+            if (storedDB) {
+                studentsDB = JSON.parse(storedDB);
+            }
+            if (storedConfig) {
+                config = JSON.parse(storedConfig);
+            }
+        }
+
+        function saveDatabase() {
+            localStorage.setItem("history_students_db", JSON.stringify(studentsDB));
+            localStorage.setItem("history_config", JSON.stringify(config));
+            
+            // 저장될 때마다 하단 리스트 카운터와 표 위의 카운터를 동시 업데이트
+            if (document.getElementById("totalStudentsCount")) {
+                document.getElementById("totalStudentsCount").innerText = studentsDB.length;
+            }
+            if (document.getElementById("liveSaveCount")) {
+                document.getElementById("liveSaveCount").innerText = studentsDB.length;
+            }
+        }
+
+        // --- EXCEL GRID INITIALIZATION & PASTE LOGIC ---
+        
+        // 표 학년 모드 설정 (헤더 변경)
+        function setGridGrade(grade) {
+            const btn2 = document.getElementById('btnGridGrade2');
+            const btn3 = document.getElementById('btnGridGrade3');
+            const th1 = document.getElementById('gridThS1');
+            const th2 = document.getElementById('gridThS2');
+            const th3 = document.getElementById('gridThS3');
+
+            if (grade === '2') {
+                btn2.className = "px-4 py-2 rounded-t-lg bg-[#8C6239] text-white text-xs font-bold transition border border-b-0 border-[#8C6239]";
+                btn3.className = "px-4 py-2 rounded-t-lg bg-gray-100 text-gray-500 hover:text-gray-700 text-xs font-bold transition border border-b-0 border-gray-200 cursor-pointer";
+                th1.innerText = subjectMapping["2"].evals[0].title;
+                th2.innerText = subjectMapping["2"].evals[1].title;
+                th3.innerText = subjectMapping["2"].evals[2].title;
+            } else {
+                btn3.className = "px-4 py-2 rounded-t-lg bg-[#8C6239] text-white text-xs font-bold transition border border-b-0 border-[#8C6239]";
+                btn2.className = "px-4 py-2 rounded-t-lg bg-gray-100 text-gray-500 hover:text-gray-700 text-xs font-bold transition border border-b-0 border-gray-200 cursor-pointer";
+                th1.innerText = subjectMapping["3"].evals[0].title;
+                th2.innerText = subjectMapping["3"].evals[1].title;
+                th3.innerText = subjectMapping["3"].evals[2].title;
+            }
+        }
+
+        // 개별 줄 데이터 즉시 저장
+        function saveGridRow(rowIdx) {
+            const sidInput = document.querySelector(`input[data-row="${rowIdx}"][data-col="0"]`);
+            const nameInput = document.querySelector(`input[data-row="${rowIdx}"][data-col="1"]`);
+            const s1Input = document.querySelector(`input[data-row="${rowIdx}"][data-col="2"]`);
+            const s2Input = document.querySelector(`input[data-row="${rowIdx}"][data-col="3"]`);
+            const s3Input = document.querySelector(`input[data-row="${rowIdx}"][data-col="4"]`);
+            const fInput = document.querySelector(`input[data-row="${rowIdx}"][data-col="5"]`);
+
+            const sid = sidInput.value.trim();
+            const sname = nameInput.value.trim();
+            
+            if (!sid || !sname) {
+                showNotification("입력 오류", "해당 줄의 학번과 이름을 모두 입력해야 저장할 수 있습니다.", false);
+                return;
+            }
+            if (sid.charAt(0) !== '2' && sid.charAt(0) !== '3') {
+                showNotification("학번 오류", "학번은 2 또는 3으로 시작해야 합니다.", false);
+                return;
+            }
+
+            const s1 = Number(s1Input.value) || 0;
+            const s2 = Number(s2Input.value) || 0;
+            const s3 = Number(s3Input.value) || 0;
+            const feedback = fInput.value.trim();
+
+            const existingIdx = studentsDB.findIndex(s => s.id === sid);
+            const studentData = {
+                id: sid,
+                name: sname,
+                pw: existingIdx !== -1 ? studentsDB[existingIdx].pw : "0000",
+                s1: s1, f1: feedback,
+                s2: s2, f2: feedback,
+                s3: s3, f3: feedback
+            };
+
+            if (existingIdx !== -1) {
+                studentsDB[existingIdx] = studentData;
+            } else {
+                studentsDB.push(studentData);
+            }
+
+            saveDatabase(); // 저장 후 전체 학생 수 실시간 업데이트 됨
+            renderStudentTable();
+            
+            // 성공 시각적 효과 (버튼 초록색 변경 후 원상 복귀)
+            const btn = document.getElementById(`btnSaveRow${rowIdx}`);
+            btn.innerHTML = `<i data-lucide="check" class="w-3 h-3 inline"></i>저장됨!`;
+            btn.className = "w-full h-8 text-white font-bold bg-emerald-500 transition text-[11px] grid-save-btn flex justify-center items-center gap-1";
+            lucide.createIcons();
+            
+            setTimeout(() => {
+                btn.innerHTML = `<i data-lucide="download" class="w-3 h-3 inline"></i>입력`;
+                btn.className = "w-full h-8 text-[#8C6239] font-bold hover:bg-[#F2ECE2] transition text-[11px] bg-white grid-save-btn flex justify-center items-center gap-1";
+                lucide.createIcons();
+            }, 1500);
+        }
+
+        function initExcelGrid() {
+            const tbody = document.getElementById("excelInputBody");
+            let html = "";
+            for (let i = 0; i < 30; i++) {
+                html += `<tr class="hover:bg-gray-50 transition duration-150">`;
+                html += `<td class="border border-gray-200 p-0"><input type="text" class="w-full h-8 px-2 outline-none focus:bg-[#FAF8F5] text-center grid-input font-mono" data-row="${i}" data-col="0"></td>`;
+                html += `<td class="border border-gray-200 p-0"><input type="text" class="w-full h-8 px-2 outline-none focus:bg-[#FAF8F5] text-center grid-input" data-row="${i}" data-col="1"></td>`;
+                html += `<td class="border border-gray-200 p-0"><input type="number" class="w-full h-8 px-2 outline-none focus:bg-[#FAF8F5] text-center grid-input" data-row="${i}" data-col="2"></td>`;
+                html += `<td class="border border-gray-200 p-0"><input type="number" class="w-full h-8 px-2 outline-none focus:bg-[#FAF8F5] text-center grid-input" data-row="${i}" data-col="3"></td>`;
+                html += `<td class="border border-gray-200 p-0"><input type="number" class="w-full h-8 px-2 outline-none focus:bg-[#FAF8F5] text-center grid-input" data-row="${i}" data-col="4"></td>`;
+                html += `<td class="border border-gray-200 p-0"><input type="text" class="w-full h-8 px-2 outline-none focus:bg-[#FAF8F5] text-left grid-input" data-row="${i}" data-col="5"></td>`;
+                html += `<td class="border border-gray-200 p-0 bg-white"><button onclick="saveGridRow(${i})" id="btnSaveRow${i}" class="w-full h-8 text-[#8C6239] font-bold hover:bg-[#F2ECE2] transition text-[11px] grid-save-btn flex justify-center items-center gap-1"><i data-lucide="download" class="w-3 h-3"></i>입력</button></td>`;
+                html += `</tr>`;
+            }
+            tbody.innerHTML = html;
+
+            // 붙여넣기 이벤트 감지
+            tbody.addEventListener('paste', handleGridPaste);
+            
+            // 각 텍스트 박스 안에서 Enter 키를 누르면 개별 저장 실행
+            const gridInputs = tbody.querySelectorAll('.grid-input');
+            gridInputs.forEach(input => {
+                input.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        const rowIdx = this.getAttribute('data-row');
+                        saveGridRow(rowIdx);
+                    }
+                });
+            });
+        }
+
+        function handleGridPaste(e) {
+            e.preventDefault();
+            const pasteData = (e.clipboardData || window.clipboardData).getData('text');
+            const rows = pasteData.split(/\r?\n/);
+            const target = e.target;
+            
+            if (!target.classList.contains('grid-input')) return;
+            
+            const startRow = parseInt(target.getAttribute('data-row'));
+            const startCol = parseInt(target.getAttribute('data-col'));
+            
+            rows.forEach((row, rIdx) => {
+                if (!row.trim()) return;
+                const cols = row.split('\t');
+                cols.forEach((colData, cIdx) => {
+                    const r = startRow + rIdx;
+                    const c = startCol + cIdx;
+                    // 30줄, 6칸(인덱스 0~5) 범위 내에서만 붙여넣기 실행
+                    if (r < 30 && c < 6) {
+                        const input = document.querySelector(`input[data-row="${r}"][data-col="${c}"]`);
+                        if (input) {
+                            input.value = colData.trim();
+                        }
+                    }
+                });
+            });
+        }
+
+        function clearExcelGrid() {
+            const inputs = document.querySelectorAll('.grid-input');
+            inputs.forEach(input => input.value = '');
+            showNotification("초기화", "엑셀 입력 표가 비워졌습니다.", true);
+        }
+        // ------------------------------------------------
+
+        // 현재 표에 있는 모든 데이터 한 번에 일괄 저장
+        function saveAllGridData() {
+            let addedCount = 0;
+            let updatedCount = 0;
+            let errorCount = 0;
+            let processed = false;
+
+            for (let i = 0; i < 30; i++) {
+                const sidInput = document.querySelector(`input[data-row="${i}"][data-col="0"]`);
+                const nameInput = document.querySelector(`input[data-row="${i}"][data-col="1"]`);
+                
+                const sid = sidInput.value.trim();
+                const sname = nameInput.value.trim();
+
+                // 빈 줄은 무시
+                if (!sid && !sname) continue;
+
+                // 유효성 검사 (학번 5자리, 첫 글자 2 또는 3)
+                if (!sid || !sname || sid.length !== 5 || (sid.charAt(0) !== '2' && sid.charAt(0) !== '3')) {
+                    errorCount++;
+                    continue;
+                }
+
+                const s1 = Number(document.querySelector(`input[data-row="${i}"][data-col="2"]`).value) || 0;
+                const s2 = Number(document.querySelector(`input[data-row="${i}"][data-col="3"]`).value) || 0;
+                const s3 = Number(document.querySelector(`input[data-row="${i}"][data-col="4"]`).value) || 0;
+                const feedback = document.querySelector(`input[data-row="${i}"][data-col="5"]`).value.trim();
+
+                const existingIdx = studentsDB.findIndex(s => s.id === sid);
+                const studentData = {
+                    id: sid,
+                    name: sname,
+                    pw: existingIdx !== -1 ? studentsDB[existingIdx].pw : "0000",
+                    s1: s1, f1: feedback,
+                    s2: s2, f2: feedback,
+                    s3: s3, f3: feedback
+                };
+
+                if (existingIdx !== -1) {
+                    studentsDB[existingIdx] = studentData;
+                    updatedCount++;
+                } else {
+                    studentsDB.push(studentData);
+                    addedCount++;
+                }
+                
+                processed = true;
+                
+                // 해당 줄 시각적 피드백 (버튼 초록색 변경)
+                const btn = document.getElementById(`btnSaveRow${i}`);
+                if (btn) {
+                    btn.innerHTML = `<i data-lucide="check" class="w-3 h-3 inline"></i>저장됨!`;
+                    btn.className = "w-full h-8 text-white font-bold bg-emerald-500 transition text-[11px] grid-save-btn flex justify-center items-center gap-1";
+                }
+            }
+
+            if (!processed) {
+                showNotification("알림", "저장할 데이터가 표에 입력되지 않았습니다.", false);
+                return;
+            }
+
+            saveDatabase();
+            renderStudentTable();
+            lucide.createIcons();
+            
+            showNotification("전체 저장 완료", `총 ${addedCount + updatedCount}명의 성적이 한 번에 저장되었습니다.\n(신규: ${addedCount}명, 수정: ${updatedCount}명, 오류로 제외됨: ${errorCount}건)`, true);
+            
+            // 2초 후 버튼 상태 원래대로 복구
+            setTimeout(() => {
+                const btns = document.querySelectorAll('.grid-save-btn');
+                btns.forEach(btn => {
+                    btn.innerHTML = `<i data-lucide="download" class="w-3 h-3 inline"></i>입력`;
+                    btn.className = "w-full h-8 text-[#8C6239] font-bold hover:bg-[#F2ECE2] transition text-[11px] bg-white grid-save-btn flex justify-center items-center gap-1";
+                });
+                lucide.createIcons();
+            }, 2000);
+        }
+
+        // 알림 메시지 팝업 기능 (Alert 대체)
+        function showNotification(title, message, isSuccess = true) {
+            const alertBox = document.getElementById("systemNotification");
+            const alertTitle = document.getElementById("notificationTitle");
+            const alertMsg = document.getElementById("notificationMessage");
+            const iconDiv = document.getElementById("notificationIcon");
+
+            alertTitle.innerText = title;
+            alertMsg.innerText = message;
+
+            if (isSuccess) {
+                alertBox.className = "fixed top-6 left-1/2 transform -translate-x-1/2 z-50 max-w-md w-full bg-white border-l-4 border-green-500 shadow-xl rounded-r-lg p-4 transition-all duration-300";
+                iconDiv.innerHTML = `<i data-lucide="check-circle" class="w-5 h-5 text-green-500"></i>`;
+            } else {
+                alertBox.className = "fixed top-6 left-1/2 transform -translate-x-1/2 z-50 max-w-md w-full bg-white border-l-4 border-red-500 shadow-xl rounded-r-lg p-4 transition-all duration-300";
+                iconDiv.innerHTML = `<i data-lucide="alert-triangle" class="w-5 h-5 text-red-500"></i>`;
+            }
+
+            lucide.createIcons();
+            alertBox.classList.remove("hidden");
+
+            // 4초 뒤 자동 닫힘
+            setTimeout(() => {
+                closeNotification();
+            }, 4000);
+        }
+
+        function closeNotification() {
+            document.getElementById("systemNotification").classList.add("hidden");
+        }
+
+        // 홈으로 이동(혹은 로그인으로 이동)
+        function goHome() {
+            if (loggedInStudent) {
+                // 이미 로그인 되어있다면 성적표 홈 화면
+                document.getElementById("loginSection").classList.add("hidden");
+                document.getElementById("gradeViewSection").classList.remove("hidden");
+            } else {
+                document.getElementById("loginSection").classList.remove("hidden");
+                document.getElementById("gradeViewSection").classList.add("hidden");
+            }
+        }
+
+
+        // ================== STUDENT PORTAL FUNCTIONS ==================
+
+        // 1. 로그인 핸들링
+        function handleStudentLogin() {
+            const studentId = document.getElementById("loginStudentId").value.trim();
+            const studentName = document.getElementById("loginStudentName").value.trim();
+            const password = document.getElementById("loginPassword").value.trim();
+
+            if (!studentId || !studentName || !password) {
+                showNotification("경고", "모든 칸을 정확히 채워주세요.", false);
+                return;
+            }
+
+            // 학번 정합성 검사 (첫글자 2 또는 3)
+            if (studentId.charAt(0) !== '2' && studentId.charAt(0) !== '3') {
+                showNotification("학번 오류", "학번은 2 또는 3으로 시작하는 2학년 혹은 3학년 학번이어야 합니다.", false);
+                return;
+            }
+
+            // 학생 레코드 탐색
+            const student = studentsDB.find(s => s.id === studentId && s.name === studentName);
+
+            if (!student) {
+                showNotification("조회 실패", "일치하는 학생 성적 정보가 존재하지 않습니다. 학번이나 이름을 확인하세요.", false);
+                return;
+            }
+
+            if (student.pw !== password) {
+                showNotification("비밀번호 오류", "비밀번호가 틀렸습니다. 다시 입력해주세요.", false);
+                // 비밀번호 틀렸을 때 입력창 비워주고 커서 포커스
+                document.getElementById("loginPassword").value = "";
+                document.getElementById("loginPassword").focus();
+                return;
+            }
+
+            // 로그인 성공
+            loggedInStudent = student;
+            sessionStorage.setItem("history_logged_in_student", student.id); // 세션 상태 저장
+            showNotification("로그인 성공", `${student.name} 학생 환영합니다. 역사 수행평가 결과를 보여드립니다.`, true);
+            
+            // 학생 대시보드 로딩
+            loadStudentDashboard(student);
+        }
+
+        // 2. 대시보드 데이터 채우기 및 통계 계산
+        function loadStudentDashboard(student) {
+            const gradeChar = student.id.charAt(0); // '2' or '3'
+            const classMapping = subjectMapping[gradeChar];
+            
+            // 배지 및 사용자 이름
+            document.getElementById("userGradeBadge").innerText = gradeChar;
+            document.getElementById("userNameDisplay").innerText = student.name;
+            document.getElementById("userIdDisplay").innerText = `(${student.id})`;
+
+            // 각 수행평가 제목 및 성적 연동
+            document.getElementById("evalTitle1").innerText = classMapping.evals[0].title;
+            document.getElementById("evalTitle2").innerText = classMapping.evals[1].title;
+            document.getElementById("evalTitle3").innerText = classMapping.evals[2].title;
+
+            const score1 = student.s1 !== undefined && student.s1 !== "" ? Number(student.s1) : 0;
+            const score2 = student.s2 !== undefined && student.s2 !== "" ? Number(student.s2) : 0;
+            const score3 = student.s3 !== undefined && student.s3 !== "" ? Number(student.s3) : 0;
+            const totalScore = score1 + score2 + score3;
+
+            document.getElementById("evalScore1").innerText = score1;
+            document.getElementById("evalScore2").innerText = score2;
+            document.getElementById("evalScore3").innerText = score3;
+
+            document.getElementById("evalFeedback1").innerText = student.f1 || "작성된 선생님 의견이 없습니다.";
+            document.getElementById("evalFeedback2").innerText = student.f2 || "작성된 선생님 의견이 없습니다.";
+            document.getElementById("evalFeedback3").innerText = student.f3 || "작성된 선생님 의견이 없습니다.";
+
+            // 총점 텍스트 및 프로그레스바 렌더링
+            document.getElementById("userTotalScoreText").innerText = `${totalScore} / 60 점`;
+            const percentWidth = Math.min(100, Math.round((totalScore / 60) * 100));
+            document.getElementById("userTotalScoreBar").style.width = `${percentWidth}%`;
+
+            // 통계 계산 (학급 평균, 학년 평균, 내 랭킹 구하기)
+            calculateStatistics(student, totalScore, gradeChar);
+
+            // 화면 가시성 처리
+            document.getElementById("loginSection").classList.add("hidden");
+            document.getElementById("gradeViewSection").classList.remove("hidden");
+        }
+
+        // 3. 통계 처리 및 평균 비교 알고리즘
+        function calculateStatistics(currentStudent, totalScore, gradeChar) {
+            // 1) 동학년 전체 학생 필터링
+            const gradeStudents = studentsDB.filter(s => s.id.startsWith(gradeChar));
+            
+            // 2) 동학급(반) 학생 필터링 (학번의 앞 3자리 기준: 예 201xx -> 201)
+            const classPrefix = currentStudent.id.substring(0, 3);
+            const classStudents = studentsDB.filter(s => s.id.startsWith(classPrefix));
+
+            // 총 계산기 헬퍼
+            const calcTotal = (s) => (Number(s.s1 || 0) + Number(s.s2 || 0) + Number(s.s3 || 0));
+
+            // 전체 학년 총합 및 평균 계산
+            const gradeSum = gradeStudents.reduce((acc, cur) => acc + calcTotal(cur), 0);
+            const gradeAvg = gradeStudents.length > 0 ? (gradeSum / gradeStudents.length).toFixed(1) : 0;
+
+            // 학급 총합 및 평균 계산
+            const classSum = classStudents.reduce((acc, cur) => acc + calcTotal(cur), 0);
+            const classAvg = classStudents.length > 0 ? (classSum / classStudents.length).toFixed(1) : 0;
+
+            // 등수 산정 (학년 / 학급)
+            const sortedGradeScores = gradeStudents.map(calcTotal).sort((a,b) => b-a);
+            const sortedClassScores = classStudents.map(calcTotal).sort((a,b) => b-a);
+
+            const gradeRank = sortedGradeScores.indexOf(totalScore) + 1;
+            const classRank = sortedClassScores.indexOf(totalScore) + 1;
+            const topPercent = gradeStudents.length > 0 ? Math.round((gradeRank / gradeStudents.length) * 100) : 100;
+
+            // UI 바인딩
+            document.getElementById("userClassRank").innerText = `${classRank} / ${classStudents.length}등`;
+            document.getElementById("userGradeRank").innerText = `${gradeRank} / ${gradeStudents.length}등`;
+            document.getElementById("userTopPercent").innerText = `${topPercent}%`;
+
+            document.getElementById("myTotalCompare").innerText = `${totalScore.toFixed(1)}점`;
+            document.getElementById("classAvgCompare").innerText = `${classAvg}점`;
+            document.getElementById("gradeAvgCompare").innerText = `${gradeAvg}점`;
+
+            // 피드백 문구 처리
+            const guide = document.getElementById("compareGuideText");
+            if (totalScore >= gradeAvg) {
+                guide.innerText = "🎉 대단해요! 동학년 전체 성적 평균 수준 이상의 성취를 완벽히 달성했습니다.";
+                guide.className = "text-[11px] bg-emerald-50 p-2.5 rounded-lg text-center text-emerald-800 font-medium mt-2 border border-emerald-100";
+            } else {
+                guide.innerText = "🔔 수행평가는 배움의 한 과정입니다. 다음 평가를 위해 오답이나 피드백을 한 번 더 살펴보세요.";
+                guide.className = "text-[11px] bg-[#FAF8F5] p-2.5 rounded-lg text-center text-[#8C6239] font-medium mt-2 border border-[#F2ECE2]";
+            }
+        }
+
+        // 4. 로그아웃
+        function logoutStudent() {
+            loggedInStudent = null;
+            sessionStorage.removeItem("history_logged_in_student"); // 로그아웃 시 세션 초기화
+            
+            document.getElementById("loginStudentId").value = "";
+            document.getElementById("loginStudentName").value = "";
+            document.getElementById("loginPassword").value = "";
+            
+            document.getElementById("gradeViewSection").classList.add("hidden");
+            document.getElementById("loginSection").classList.remove("hidden");
+            showNotification("로그아웃", "정상적으로 로그아웃 되었습니다.", true);
+        }
+
+        // 5. 학생 비밀번호 변경 로직
+        function openChangePwModal() {
+            document.getElementById("newStudentPw").value = "";
+            document.getElementById("studentChangePwModal").classList.remove("hidden");
+        }
+
+        function closeChangePwModal() {
+            document.getElementById("studentChangePwModal").classList.add("hidden");
+        }
+
+        function changeStudentPassword() {
+            const newPw = document.getElementById("newStudentPw").value.trim();
+            if (!newPw) {
+                showNotification("오류", "새로운 비밀번호를 입력해주세요.", false);
+                return;
+            }
+
+            // 디비 갱신
+            const targetIdx = studentsDB.findIndex(s => s.id === loggedInStudent.id);
+            if (targetIdx !== -1) {
+                studentsDB[targetIdx].pw = newPw;
+                loggedInStudent.pw = newPw;
+                saveDatabase();
+                closeChangePwModal();
+                showNotification("변경 성공", "본인 확인용 비밀번호가 안전하게 변경되었습니다.", true);
+            }
+        }
+
+
+        // ================== TEACHER ACTIONS & CONTROL PANEL ==================
+
+        // 1. 교사용 로그인 모달 열기/닫기
+        function toggleTeacherModal() {
+            const modal = document.getElementById("teacherLoginModal");
+            document.getElementById("teacherPasswordInput").value = "";
+            modal.classList.toggle("hidden");
+        }
+
+        // 2. 교사용 비밀번호 검증 후 제어판 집입
+        function verifyTeacherPassword() {
+            const inputPw = document.getElementById("teacherPasswordInput").value.trim();
+            if (inputPw === config.teacherPw) {
+                // 모달 닫기
+                document.getElementById("teacherLoginModal").classList.add("hidden");
+                // 교사 제어판 열기
+                openTeacherPanel();
+            } else {
+                showNotification("비밀번호 불일치", "교사용 관리 비밀번호가 올바르지 않습니다.", false);
+            }
+        }
+
+        // 3. 교사용 제어판 열기 및 렌더링
+        function openTeacherPanel() {
+            document.getElementById("teacherPanelModal").classList.remove("hidden");
+            renderStudentTable();
+        }
+
+        function closeTeacherPanel() {
+            document.getElementById("teacherPanelModal").classList.add("hidden");
+        }
+
+        // 4. 교사용 설정 모달 열기/닫기 (교사용 비번 변경)
+        function toggleSettingsModal() {
+            const modal = document.getElementById("settingsModal");
+            document.getElementById("currentTeacherPw").value = "";
+            document.getElementById("newTeacherPw").value = "";
+            modal.classList.toggle("hidden");
+        }
+
+        function changeTeacherPassword() {
+            const curr = document.getElementById("currentTeacherPw").value.trim();
+            const next = document.getElementById("newTeacherPw").value.trim();
+
+            if (curr !== config.teacherPw) {
+                showNotification("인증 오류", "현재 교사용 비밀번호가 올바르지 않습니다.", false);
+                return;
+            }
+            if (!next) {
+                showNotification("입력 오류", "변경할 새 비밀번호가 비어있습니다.", false);
+                return;
+            }
+
+            config.teacherPw = next;
+            saveDatabase();
+            toggleSettingsModal();
+            showNotification("수정 완료", "교사용 비밀번호가 안전하게 수정되었습니다. 다음 제어판 진입 시부터 적용됩니다.", true);
+        }
+
+        // 5. 학생 비밀번호 0000 초기화 버튼 로직
+        function resetStudentPassword() {
+            const sid = document.getElementById("resetStudentId").value.trim();
+            const sname = document.getElementById("resetStudentName").value.trim();
+
+            if (!sid || !sname) {
+                showNotification("오류", "초기화 대상 학생의 학번과 이름을 정확하게 채워주세요.", false);
+                return;
+            }
+
+            const targetIdx = studentsDB.findIndex(s => s.id === sid && s.name === sname);
+            if (targetIdx !== -1) {
+                studentsDB[targetIdx].pw = "0000";
+                saveDatabase();
+                
+                // 검색창 비우기 및 렌더링 리프레쉬
+                document.getElementById("resetStudentId").value = "";
+                document.getElementById("resetStudentName").value = "";
+                renderStudentTable();
+                
+                showNotification("초기화 완료", `${sname}(${sid}) 학생의 비밀번호가 '0000'으로 안전하게 리셋되었습니다.`, true);
+            } else {
+                showNotification("조회 실패", "입력한 학번 및 이름 정보와 매칭되는 학생 성적이 시스템 상에 존재하지 않습니다.", false);
+            }
+        }
+
+        // 6. 학년 식별자 자동 디텍터 (학번 첫글자 인식)
+        function autoDetectGrade() {
+            const sid = document.getElementById("inputStudentId").value.trim();
+            const badge = document.getElementById("detectedGradeBadge");
+
+            if (sid.length > 0) {
+                const firstChar = sid.charAt(0);
+                if (firstChar === '2') {
+                    badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>중학교 2학년 성적으로 분류됨`;
+                    badge.className = "w-full px-3 py-2 bg-amber-50 rounded-lg text-sm font-bold text-amber-700 border border-amber-200 flex items-center gap-2";
+                    updateSingleInputLabels("2");
+                } else if (firstChar === '3') {
+                    badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>중학교 3학년 성적으로 분류됨`;
+                    badge.className = "w-full px-3 py-2 bg-blue-50 rounded-lg text-sm font-bold text-blue-700 border border-blue-200 flex items-center gap-2";
+                    updateSingleInputLabels("3");
+                } else {
+                    badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>경고: 2학년(2) 또는 3학년(3)만 가능`;
+                    badge.className = "w-full px-3 py-2 bg-rose-50 rounded-lg text-sm font-bold text-rose-700 border border-rose-200 flex items-center gap-2";
+                }
+            } else {
+                badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>학번을 입력하면 자동 분류됩니다.`;
+                badge.className = "w-full px-3 py-2 bg-gray-100 rounded-lg text-sm font-bold text-gray-600 border border-gray-200 flex items-center gap-2";
+            }
+        }
+
+        // 학년 탭에 따라 입력 폼 라벨 변경
+        function updateSingleInputLabels(grade) {
+            const mapping = subjectMapping[grade];
+            document.getElementById("labelEval1").innerText = `${mapping.evals[0].title} (만점 ${mapping.evals[0].max}점)`;
+            document.getElementById("labelEval2").innerText = `${mapping.evals[1].title} (만점 ${mapping.evals[1].max}점)`;
+            document.getElementById("labelEval3").innerText = `${mapping.evals[2].title} (만점 ${mapping.evals[2].max}점)`;
+        }
+
+        // 7. 교사용 성적 입력 탭 변경 (개별 vs 엑셀 일괄)
+        function switchInputTab(tab) {
+            currentTab = tab;
+            const singleBtn = document.getElementById("tabBtn-single");
+            const excelBtn = document.getElementById("tabBtn-excel");
+            const singleContent = document.getElementById("tabContent-single");
+            const excelContent = document.getElementById("tabContent-excel");
+
+            if (tab === "single") {
+                singleBtn.className = "border-b-2 border-[#8C6239] text-[#8C6239] py-3 px-1 text-sm font-bold flex items-center gap-1.5";
+                excelBtn.className = "border-[#FAF7F2] text-gray-500 hover:text-[#8C6239] hover:border-gray-300 py-3 px-1 text-sm font-semibold flex items-center gap-1.5";
+                singleContent.classList.remove("hidden");
+                excelContent.classList.add("hidden");
+            } else {
+                excelBtn.className = "border-b-2 border-[#8C6239] text-[#8C6239] py-3 px-1 text-sm font-bold flex items-center gap-1.5";
+                singleBtn.className = "border-[#FAF7F2] text-gray-500 hover:text-[#8C6239] hover:border-gray-300 py-3 px-1 text-sm font-semibold flex items-center gap-1.5";
+                excelContent.classList.remove("hidden");
+                singleContent.classList.add("hidden");
+            }
+        }
+
+        // 8. 개별 입력 저장
+        function saveStudentSingle() {
+            const sid = document.getElementById("inputStudentId").value.trim();
+            const sname = document.getElementById("inputStudentName").value.trim();
+            const score1 = document.getElementById("inputScore1").value.trim();
+            const score2 = document.getElementById("inputScore2").value.trim();
+            const score3 = document.getElementById("inputScore3").value.trim();
+            const feed1 = document.getElementById("inputFeedback1").value.trim();
+            const feed2 = document.getElementById("inputFeedback2").value.trim();
+            const feed3 = document.getElementById("inputFeedback3").value.trim();
+
+            if (!sid || !sname) {
+                showNotification("오류", "학번과 이름은 필수 입력 항목입니다.", false);
+                return;
+            }
+
+            const grade = sid.charAt(0);
+            if (grade !== '2' && grade !== '3') {
+                showNotification("학번 오류", "학번은 반드시 2학년(2) 또는 3학년(3)으로 시작해야 합니다.", false);
+                return;
+            }
+
+            // 점수 범주 검사
+            const max1 = subjectMapping[grade].evals[0].max;
+            const max2 = subjectMapping[grade].evals[1].max;
+            const max3 = subjectMapping[grade].evals[2].max;
+
+            if (score1 !== "" && (score1 < 0 || score1 > max1)) {
+                showNotification("성적 오류", `${subjectMapping[grade].evals[0].title}의 점수는 0~${max1}점 이내여야 합니다.`, false);
+                return;
+            }
+            if (score2 !== "" && (score2 < 0 || score2 > max2)) {
+                showNotification("성적 오류", `${subjectMapping[grade].evals[1].title}의 점수는 0~${max2}점 이내여야 합니다.`, false);
+                return;
+            }
+            if (score3 !== "" && (score3 < 0 || score3 > max3)) {
+                showNotification("성적 오류", `${subjectMapping[grade].evals[2].title}의 점수는 0~${max3}점 이내여야 합니다.`, false);
+                return;
+            }
+
+            // 기존 존재 여부 체크
+            const existingIdx = studentsDB.findIndex(s => s.id === sid);
+            
+            const studentData = {
+                id: sid,
+                name: sname,
+                pw: existingIdx !== -1 ? studentsDB[existingIdx].pw : "0000", // 기존 비번 유지 또는 신규 초기값
+                s1: score1 !== "" ? Number(score1) : 0,
+                f1: feed1 || "",
+                s2: score2 !== "" ? Number(score2) : 0,
+                f2: feed2 || "",
+                s3: score3 !== "" ? Number(score3) : 0,
+                f3: feed3 || ""
+            };
+
+            if (existingIdx !== -1) {
+                // 수정
+                studentsDB[existingIdx] = studentData;
+                showNotification("수정 완료", `학번 ${sid} (${sname})의 성적 데이터를 수정했습니다.`, true);
+            } else {
+                // 신규 추가
+                studentsDB.push(studentData);
+                showNotification("등록 완료", `새로운 학생 ${sname} (${sid})의 성적이 정상 등록되었습니다.`, true);
+            }
+
+            saveDatabase();
+            clearSingleInputForm();
+            renderStudentTable();
+        }
+
+        // 개별 성적 입력 필드 지우기
+        function clearSingleInputForm() {
+            document.getElementById("inputStudentId").value = "";
+            document.getElementById("inputStudentName").value = "";
+            document.getElementById("inputScore1").value = "";
+            document.getElementById("inputScore2").value = "";
+            document.getElementById("inputScore3").value = "";
+            document.getElementById("inputFeedback1").value = "";
+            document.getElementById("inputFeedback2").value = "";
+            document.getElementById("inputFeedback3").value = "";
+            autoDetectGrade();
+        }
+
+        // ================== EXCEL DATA PARSING ENGINE (Tabs Delimited) ==================
+        
+        let parsedExcelStudents = []; // 임시 보관 배열
+
+        // 1. 엑셀 파싱 및 검증 미리보기
+        function previewExcelData() {
+            parsedExcelStudents = [];
+            let errorCount = 0;
+            let html = "";
+            let dataFound = false;
+
+            for (let i = 0; i < 30; i++) {
+                const idInput = document.querySelector(`input[data-row="${i}"][data-col="0"]`).value.trim();
+                if (!idInput) continue; // 학번이 비어있으면 해당 줄 스킵
+                
+                dataFound = true;
+                const name = document.querySelector(`input[data-row="${i}"][data-col="1"]`).value.trim();
+                const s1 = Number(document.querySelector(`input[data-row="${i}"][data-col="2"]`).value) || 0;
+                const s2 = Number(document.querySelector(`input[data-row="${i}"][data-col="3"]`).value) || 0;
+                const s3 = Number(document.querySelector(`input[data-row="${i}"][data-col="4"]`).value) || 0;
+                const feedback = document.querySelector(`input[data-row="${i}"][data-col="5"]`).value.trim();
+
+                // 학년 및 학번 검증
+                const grade = idInput.charAt(0);
+                if ((grade !== '2' && grade !== '3') || idInput.length !== 5) {
+                    errorCount++;
+                    continue;
+                }
+
+                // 표에 입력된 종합 피드백 1개를 학생의 f1, f2, f3 전체에 공통 반영합니다.
+                parsedExcelStudents.push({
+                    id: idInput,
+                    name: name,
+                    pw: "0000", // 엑셀 등록 시 디폴트 초기 비밀번호 부여
+                    s1: s1, f1: feedback,
+                    s2: s2, f2: feedback,
+                    s3: s3, f3: feedback
+                });
+
+                html += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-3 py-1.5 border-b font-mono font-bold">${idInput}</td>
+                        <td class="px-3 py-1.5 border-b">${name}</td>
+                        <td class="px-3 py-1.5 border-b text-emerald-800">${s1}점</td>
+                        <td class="px-3 py-1.5 border-b text-amber-800">${s2}점</td>
+                        <td class="px-3 py-1.5 border-b text-indigo-800">${s3}점</td>
+                        <td class="px-3 py-1.5 border-b text-gray-500 text-[10px] truncate max-w-[150px]">${feedback}</td>
+                    </tr>
+                `;
+            }
+
+            if (!dataFound) {
+                showNotification("오류", "표에 입력된 데이터가 없습니다.", false);
+                return;
+            }
+
+            document.getElementById("excelPreviewTableBody").innerHTML = html;
+            document.getElementById("excelPreviewSection").classList.remove("hidden");
+
+            if (parsedExcelStudents.length > 0) {
+                showNotification("분석 완료", `성공: ${parsedExcelStudents.length}건 (오류: ${errorCount}건 제외됨). 하단의 미리보기를 확인하고 저장을 진행하세요.`, true);
+            } else {
+                showNotification("분석 실패", "형식에 맞는 행 데이터를 검출하지 못했습니다.", false);
+            }
+        }
+
+        // 2. 파싱된 데이터 일괄 덮어쓰기 적용
+        function importExcelData() {
+            if (parsedExcelStudents.length === 0) {
+                showNotification("오류", "먼저 '데이터 분석 및 파싱' 버튼을 누른 뒤 유효한 행을 확인해주세요.", false);
+                return;
+            }
+
+            // 기존 동일 학번 중복 데이터는 덮어쓰고, 없는 것은 추가
+            let addedCount = 0;
+            let updatedCount = 0;
+
+            parsedExcelStudents.forEach(newStudent => {
+                const existingIdx = studentsDB.findIndex(s => s.id === newStudent.id);
+                if (existingIdx !== -1) {
+                    // 기존 학생은 비밀번호 보전하면서 업데이트
+                    newStudent.pw = studentsDB[existingIdx].pw;
+                    studentsDB[existingIdx] = newStudent;
+                    updatedCount++;
+                } else {
+                    studentsDB.push(newStudent);
+                    addedCount++;
+                }
+            });
+
+            saveDatabase();
+            
+            // 등록 완료 후 폼 초기화 및 새로고침
+            clearExcelGrid();
+            document.getElementById("excelPreviewSection").classList.add("hidden");
+            parsedExcelStudents = [];
+            renderStudentTable();
+
+            showNotification("일괄 등록 완료", `성적 일괄 등록이 끝났습니다. (신규 추가: ${addedCount}명, 기존 데이터 수정: ${updatedCount}명)`, true);
+        }
+
+
+        // ================== TEACHER STUDENT TABLE RENDERER ==================
+
+        function renderStudentTable() {
+            const filterGrade = document.getElementById("filterGrade").value;
+            const searchKeyword = document.getElementById("searchStudentKeyword").value.trim().toLowerCase();
+            
+            const tbody = document.getElementById("studentTableBody");
+            tbody.innerHTML = "";
+
+            // 조건 필터링
+            let filteredList = [...studentsDB];
+
+            if (filterGrade !== "all") {
+                filteredList = filteredList.filter(s => s.id.startsWith(filterGrade));
+            }
+
+            if (searchKeyword) {
+                filteredList = filteredList.filter(s => 
+                    s.name.toLowerCase().includes(searchKeyword) || 
+                    s.id.includes(searchKeyword)
+                );
+            }
+
+            // 학번 순 정렬
+            filteredList.sort((a,b) => a.id.localeCompare(b.id));
+
+            if (filteredList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-gray-400 bg-white">검색 조건에 맞는 역사 수강 학생 데이터가 없습니다.</td></tr>`;
+                return;
+            }
+
+            filteredList.forEach(student => {
+                const s1 = Number(student.s1 || 0);
+                const s2 = Number(student.s2 || 0);
+                const s3 = Number(student.s3 || 0);
+                const total = s1 + s2 + s3;
+                const avg = (total / 3).toFixed(1);
+                const grade = student.id.charAt(0);
+
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-gray-50 border-b border-gray-100";
+                tr.innerHTML = `
+                    <td class="px-4 py-3 font-mono font-bold text-gray-700">${student.id}</td>
+                    <td class="px-4 py-3 text-gray-900 font-medium">${student.name}</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${grade === '2' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'}">
+                            중${grade}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 font-mono text-[#A65B5B] font-bold">${student.pw}</td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center space-x-1">
+                            <span class="font-bold text-[#8C6239] font-mono">${total}점</span>
+                            <span class="text-gray-300">|</span>
+                            <span class="text-gray-400 font-mono text-[10px]">평균 ${avg}점</span>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        <div class="flex justify-center space-x-1.5">
+                            <button onclick="editStudentForm('${student.id}')" class="px-2 py-1 bg-[#FAF7F2] border border-[#E6DFD3] text-[#5C3A21] rounded hover:bg-[#F2ECE2] transition text-[11px] font-semibold">수정</button>
+                            <button onclick="deleteStudent('${student.id}')" class="px-2 py-1 bg-rose-50 text-rose-600 rounded hover:bg-rose-100 transition text-[11px] font-semibold">삭제</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById("totalStudentsCount").innerText = studentsDB.length;
+        }
+
+        // 개별 학생 수정 버튼 누를 시 데이터 폼 로드
+        function editStudentForm(sid) {
+            const student = studentsDB.find(s => s.id === sid);
+            if (!student) return;
+
+            // 해당 개별 탭으로 전환
+            switchInputTab("single");
+
+            // 값 세팅
+            document.getElementById("inputStudentId").value = student.id;
+            document.getElementById("inputStudentName").value = student.name;
+            document.getElementById("inputScore1").value = student.s1;
+            document.getElementById("inputScore2").value = student.s2;
+            document.getElementById("inputScore3").value = student.s3;
+            document.getElementById("inputFeedback1").value = student.f1 || "";
+            document.getElementById("inputFeedback2").value = student.f2 || "";
+            document.getElementById("inputFeedback3").value = student.f3 || "";
+
+            autoDetectGrade();
+            
+            // 입력 폼 상단 포커스
+            document.getElementById("inputStudentId").focus();
+            showNotification("정보 호출", `수정할 학생 ${student.name} 정보가 상단 폼에 채워졌습니다.`, true);
+        }
+
+        // 개별 데이터 삭제
+        function deleteStudent(sid) {
+            const target = studentsDB.find(s => s.id === sid);
+            if (!target) return;
+
+            // custom confirm 모달을 우회하는 브라우저 상의 편의 삭제 프로세스
+            const confirmDel = confirm(`진짜로 ${target.name} 학생의 성적 데이터를 완전히 삭제하시겠습니까?`);
+            if (confirmDel) {
+                studentsDB = studentsDB.filter(s => s.id !== sid);
+                saveDatabase();
+                renderStudentTable();
+                showNotification("삭제 성공", "데이터가 정상적으로 삭제되었습니다.", true);
+            }
+        }
+
+        // 전체 초기화 프로토콜
+        function clearAllDataPrompt() {
+            const doubleCheck = confirm("🚨 경고!\n현재 저장되어 있는 모든 성적 정보가 완전히 지워지며 복구할 수 없습니다.\n전체 성적 데이터를 초기화하시겠습니까?");
+            if (doubleCheck) {
+                studentsDB = [];
+                saveDatabase();
+                renderStudentTable();
+                showNotification("전체 삭제", "데이터베이스의 모든 학생 성적이 비워졌습니다.", true);
+            }
+        }
+    </script>
+</body>
+</html>
